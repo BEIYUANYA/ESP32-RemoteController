@@ -1,0 +1,12 @@
+build/
+*.bin
+*.elf
+*.map
+.venv/
+__pycache__/
+*.pyc
+managed_components/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

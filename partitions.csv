@@ -1,0 +1,19 @@
+# 自定义分区表
+#
+# FW44：支持「U 盘放固件 → 开机 OTA」。为了让运行中的固件能把新固件写到
+# 另一个 app 分区，必须有两个 app 分区 + otadata（记「下次从哪个分区启动」）。
+# 原来那个 single factory 分区已经去掉；第一次烧这一版必须用串口
+# （idf.py flash），app 会进 ota_0，之后才能靠卡上的 .bin 升级。
+#
+# Flash 是 16MB，两个 3MB 的 app 分区也只占 6.2MB，后面还空着 9MB 多。
+# nvs 的偏移/大小和原来的表完全一致（0x9000 / 24K），BLE 配对信息不会丢。
+#
+# Name,   Type, SubType, Offset,   Size,  Flags
+nvs,      data, nvs,      0x9000,   24K,
+phy_init, data, phy,      0xf000,   4K,
+# 记录 ota_0 / ota_1 哪个是「当前/待验证」，bootloader 靠它挑启动分区
+otadata,  data, ota,      0x10000,  8K,
+ota_0,    app,  ota_0,    0x20000,  3M,
+ota_1,    app,  ota_1,    0x320000, 3M,
+# 崩溃转储：panic 时 IDF 把任务栈/寄存器写到这里，重启后可以读出来解 backtrace
+coredump, data, coredump, 0x620000, 64K,

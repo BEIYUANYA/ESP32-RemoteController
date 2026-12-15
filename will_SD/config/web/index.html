@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32 遥控器配置</title>
+<style>
+:root{
+  --page:#f6f7f9;--surface:#ffffff;--surface2:#f2f3f5;--raised:#ffffff;--ink:#18181b;--muted:#6b7280;
+  --rail:rgb(24 24 27 / .10);--line:rgb(24 24 27 / .08);--accent:#18181b;
+  --on-accent:#ffffff;--accent-soft:rgb(24 24 27 / .06);--danger:#c0392b;--danger-soft:rgb(192 57 43 / .10);
+  --ok:#16a34a;--warn:#d97706;
+  --shadow:0 1px 2px rgb(0 0 0 / .06),0 8px 24px rgb(0 0 0 / .06);
+  --spring:cubic-bezier(.3,1.45,.5,1);--ease:cubic-bezier(.16,1,.3,1);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  --page:#0b0b0c;--surface:#161618;--surface2:#1d1d20;--raised:#232326;--ink:#fafafa;--muted:#9a9aa1;
+  --rail:rgb(250 250 250 / .13);--line:rgb(250 250 250 / .09);--accent:#fafafa;
+  --on-accent:#0b0b0c;--accent-soft:rgb(250 250 250 / .09);--danger:#ef6b6b;--danger-soft:rgb(250 250 250 / .10);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 8px 24px rgb(0 0 0 / .35);
+}
+*{box-sizing:border-box}
+html{background:var(--page)}
+body{margin:0;background:var(--page);color:var(--ink);font:400 14px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select,output{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--page);position:sticky;top:0;z-index:20}
+.topbar h1{font-size:15px;margin:0;flex:1;letter-spacing:.01em}
+.tog{border:1px solid var(--line);background:var(--raised);border-radius:999px;padding:4px 12px;font-size:12px}
+#wrap{display:flex;min-height:calc(100vh - 45px)}
+#nav{width:190px;flex:0 0 190px;background:var(--surface);border-right:1px solid var(--line);padding:10px 8px;position:sticky;top:45px;height:calc(100vh - 45px);overflow:auto;transition:width .18s var(--ease),flex-basis .18s var(--ease),padding .18s var(--ease);white-space:nowrap}
+#nav.collapsed{width:0;flex-basis:0;padding:0;border-right:none;overflow:hidden}
+.nav-group{font-size:11px;color:var(--muted);padding:10px 10px 4px;letter-spacing:.08em}
+.nav-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;margin-bottom:2px;cursor:pointer;color:var(--ink);font-size:13.5px}
+.nav-item:hover{background:var(--accent-soft)}
+.nav-item.active{background:var(--accent);color:var(--on-accent)}
+#main{flex:1;padding:14px;min-width:0;max-width:760px}
+.page{display:none}.page.show{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 10px;letter-spacing:.02em;display:flex;align-items:center;gap:6px}
+.card h2 small{font-weight:400;color:var(--muted);font-size:11px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:none}
+.row .label{font-size:14px}.row .sub{font-size:12px;color:var(--muted)}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+input.f,select.f{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--raised);font-size:14px}
+/* ink switch */
+.ink{position:relative;width:72px;height:40px;padding:0;border:0;border-radius:20px;background:var(--rail);overflow:hidden;isolation:isolate;flex:0 0 auto}
+.ink-fill{position:absolute;inset:0;background:var(--accent);clip-path:circle(0 at 20px 50%);transition:clip-path .5s var(--ease)}
+.ink[aria-checked="true"] .ink-fill{clip-path:circle(80px at 52px 50%)}
+.ink-knob{position:absolute;top:5px;left:5px;width:30px;height:30px;border-radius:15px;background:var(--raised);box-shadow:var(--shadow);transition:translate .52s var(--spring)}
+.ink-knob::after{position:absolute;inset:10px;content:'';border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;background:var(--accent);transition:scale .42s var(--spring) .26s}
+.ink[aria-checked="true"] .ink-knob{translate:32px 0}
+.ink[aria-checked="true"] .ink-knob::after{scale:0;transition-delay:0s;transition-duration:.22s}
+/* slider */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:var(--rail);outline:none;margin:6px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--raised);box-shadow:var(--shadow);cursor:grab;border:1px solid var(--line)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:none;border-radius:50%;background:var(--raised);box-shadow:var(--shadow);cursor:grab}
+/* stepper */
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--raised);font-size:16px}
+.stepper output{min-width:48px;text-align:center;font-variant-numeric:tabular-nums;font-size:15px;font-weight:600}
+/* list */
+.item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface2)}
+.item .txt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.item .txt b{font-weight:600}
+.item .ops{display:flex;gap:6px;flex:0 0 auto}
+.btn{border:1px solid var(--line);background:var(--raised);border-radius:10px;padding:9px 14px;font-size:13px;margin-top:8px}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn.del{border-color:transparent;background:var(--danger-soft);color:var(--danger)}
+.btn.sm{padding:5px 10px;font-size:12px;margin-top:0}
+.btn.wide{width:100%}
+/* hold confirm */
+.hold{position:relative;width:100%;height:44px;border:0;border-radius:12px;background:var(--danger-soft);overflow:hidden;isolation:isolate;display:grid;place-items:center;margin-top:8px}
+.hold-fill{position:absolute;inset:0;background:var(--danger);transform-origin:left;scale:0 1;opacity:.85}
+.hold-label{position:relative;z-index:1;font-size:14px;color:var(--ink)}
+.hold.holding .hold-label,.hold.done .hold-label{color:#fff}
+.muted{color:var(--muted);font-size:12px}
+.st{display:flex;justify-content:space-between;gap:8px;line-height:2;border-bottom:1px dashed var(--line)}
+.st:last-child{border-bottom:none}
+.st b{font-variant-numeric:tabular-nums}
+.badge{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
+#toast.show{opacity:1}
+@media (max-width:640px){
+  #nav{width:150px;flex-basis:150px}
+  #main{padding:10px}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><button class="tog" id="burger">☰</button><h1>ESP32 遥控器配置</h1><button class="tog" id="themeBtn">深色</button></div>
+<div id="wrap">
+  <nav id="nav">
+    <div class="nav-group">概览</div>
+    <div class="nav-item active" data-p="status">状态</div>
+    <div class="nav-group">网络</div>
+    <div class="nav-item" data-p="wifi">WiFi 热点</div>
+    <div class="nav-item" data-p="mqtt">MQTT</div>
+    <div class="nav-item" data-p="pushme">PushMe 推送</div>
+    <div class="nav-item" data-p="mail">邮件</div>
+    <div class="nav-group">设备</div>
+    <div class="nav-item" data-p="buzzer">蜂鸣器</div>
+    <div class="nav-item" data-p="power">电源与背光</div>
+    <div class="nav-item" data-p="radio">2.4G 与蓝牙</div>
+    <div class="nav-item" data-p="bootmusic">开机音乐</div>
+    <div class="nav-group">系统</div>
+    <div class="nav-item" data-p="system">系统操作</div>
+  </nav>
+  <main id="main">
+
+    <div class="page show" id="p-status">
+      <div class="card"><h2>运行状态</h2><div id="statusBox">加载中...</div></div>
+    </div>
+
+    <div class="page" id="p-wifi">
+      <div class="card"><h2>WiFi 总开关</h2>
+        <div class="row"><span class="label">WiFi 开关</span>
+          <button class="ink" id="wifi_on" role="switch" aria-checked="true"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>
+        <button class="btn wide" onclick="saveWifiOn()">保存 WiFi 开关</button>
+      </div>
+      <div class="card"><h2>网页配置热点（AP 模式）</h2>
+        <div class="row"><span class="label">热点名</span><b id="ap_ssid_w">-</b></div>
+        <div class="g2">
+          <div><label class="f">热点密码（8~63 位）</label><input class="f" id="ap_pass_w"></div>
+          <div><label class="f">网页地址 IP（默认 192.168.4.1）</label><input class="f" id="ap_ip_w" placeholder="192.168.4.1"></div>
+        </div>
+        <button class="btn primary wide" onclick="saveApWifi()">保存热点设置（重启生效）</button>
+      </div>
+      <div class="card"><h2>WiFi 热点表 <small>退出网页配置后生效</small></h2>
+        <div id="wifiList"></div>
+        <div class="muted" id="wifiHint"></div>
+        <div class="g2">
+          <div><label class="f">SSID</label><input class="f" id="wifi_ssid" placeholder="热点名称"></div>
+          <div><label class="f">密码</label><input class="f" id="wifi_pass" placeholder="留空=开放网络"></div>
+        </div>
+        <div class="g2">
+          <button class="btn primary wide" id="wifiAddBtn" onclick="addWifi()">+ 添加热点</button>
+          <button class="btn wide" onclick="scanWifi()">扫描附近热点</button>
+        </div>
+        <button class="btn primary wide" id="wifiSaveBtn" style="display:none" onclick="saveWifiEdit()">保存修改</button>
+        <button class="btn wide" id="wifiCancelBtn" style="display:none" onclick="cancelEdit()">取消修改</button>
+        <div id="scanList" class="muted"></div>
+      </div>
+    </div>
+
+    <div class="page" id="p-mqtt">
+      <div class="card"><h2>MQTT Broker <small>最多 8 条</small></h2>
+        <div id="mqttList"></div>
+        <div class="muted" id="mqttHint"></div>
+        <div class="g2">
+          <div><label class="f">名称</label><input class="f" id="mq_name" placeholder="显示名"></div>
+          <div><label class="f">协议</label><select class="f" id="mq_proto"><option>tcp</option><option>ssl</option><option>ws</option><option>wss</option></select></div>
+        </div>
+        <div class="g2">
+          <div><label class="f">Broker 地址</label><input class="f" id="mq_host" placeholder="域名或 IP"></div>
+          <div><label class="f">端口</label><input class="f" id="mq_port" inputmode="numeric" placeholder="1883"></div>
+        </div>
+        <div class="g3">
+          <div><label class="f">Client ID</label><input class="f" id="mq_cid"></div>
+          <div><label class="f">用户名</label><input class="f" id="mq_user"></div>
+          <div><label class="f">密码</label><input class="f" id="mq_pass"></div>
+        </div>
+        <div class="g2">
+          <div><label class="f">发布主题</label><input class="f" id="mq_pub"></div>
+          <div><label class="f">订阅主题</label><input class="f" id="mq_sub"></div>
+        </div>
+        <div class="g3">
+          <div><label class="f">发布QoS</label><select class="f" id="mq_qosp"><option>0</option><option>1</option><option>2</option></select></div>
+          <div><label class="f">订阅QoS</label><select class="f" id="mq_qoss"><option>0</option><option>1</option><option>2</option></select></div>
+          <div><label class="f">Keepalive</label><input class="f" id="mq_keep" inputmode="numeric" placeholder="120"></div>
+        </div>
+        <label class="f">Clean Session</label>
+        <select class="f" id="mq_clean"><option value="1">是</option><option value="0">否</option></select>
+        <button class="btn primary wide" id="mqAddBtn" onclick="addMqtt()">+ 添加 Broker</button>
+        <button class="btn primary wide" id="mqSaveBtn" style="display:none" onclick="saveMqEdit()">保存修改</button>
+        <button class="btn wide" id="mqCancelBtn" style="display:none" onclick="cancelMqEdit()">取消修改</button>
+      </div>
+    </div>
+
+    <div class="page" id="p-pushme">
+      <div class="card"><h2>PushMe 推送 <small>手机 App 接收通知</small></h2>
+        <div class="muted">SD卡 config/mqtt/pushme.cfg（改 key 点保存即可）</div>
+        <label class="f">push_key</label><input class="f" id="pm_key" autocomplete="off">
+        <div class="g2">
+          <div><label class="f">服务器</label><input class="f" id="pm_srv" placeholder="https://push.i-i.me"></div>
+          <div><label class="f">类型</label><select class="f" id="pm_type"><option value="text">text</option><option value="data">data</option><option value="markdown">markdown</option></select></div>
+        </div>
+        <label class="f">标题</label><input class="f" id="pm_title">
+        <label class="f">内容（留空=自动温度+姿态）</label><input class="f" id="pm_content">
+        <div class="g2">
+          <button class="btn primary wide" onclick="savePushme()">保存 PushMe</button>
+          <button class="btn wide" onclick="pushmeTest()">发送测试</button>
+        </div>
+        <div class="muted" id="pm_res"></div>
+      </div>
+    </div>
+
+    <div class="page" id="p-mail">
+      <div class="card"><h2>邮件发送设置</h2>
+        <div class="row"><span class="label">启用</span>
+          <button class="ink" id="m_enabled" role="switch" aria-checked="false"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>
+        <div class="g2">
+          <div><label class="f">SMTP 服务器</label><input class="f" id="m_host"></div>
+          <div><label class="f">端口</label><input class="f" id="m_port" inputmode="numeric"></div>
+        </div>
+        <label class="f">发件账号</label><input class="f" id="m_user">
+        <label class="f">授权码 <span class="muted" id="m_pass_hint"></span></label>
+        <input class="f" id="m_pass" placeholder="留空=不修改">
+        <div class="g2">
+          <div><label class="f">发件地址</label><input class="f" id="m_from"></div>
+          <div><label class="f">收件地址</label><input class="f" id="m_to"></div>
+        </div>
+        <label class="f">主题</label><input class="f" id="m_subject">
+        <button class="btn primary wide" onclick="saveMail()">保存邮件</button>
+      </div>
+    </div>
+
+    <div class="page" id="p-buzzer">
+      <div class="card"><h2>蜂鸣器</h2>
+        <div class="row"><span class="label">音量 <b id="b_volv">100</b>%</span></div>
+        <input type="range" min="0" max="100" step="5" value="100" id="b_vol">
+        <div class="g3">
+          <div><label class="f">音调 Hz</label><input class="f" id="b_hz" inputmode="numeric"></div>
+          <div><label class="f">DQ Hz</label><input class="f" id="b_dq" inputmode="numeric"></div>
+          <div><label class="f">AQ Hz</label><input class="f" id="b_aq" inputmode="numeric"></div>
+        </div>
+        <label class="f">音调模式</label>
+        <select class="f" id="b_mode"><option value="0">数字量（固定频率）</option><option value="1">模拟量（连续变调）</option></select>
+        <button class="btn primary wide" onclick="saveBuzzer()">保存蜂鸣器</button>
+      </div>
+    </div>
+
+    <div class="page" id="p-power">
+      <div class="card"><h2>电源与背光</h2>
+        <div class="row"><span class="label">屏幕亮度 <b id="p_blv">80</b>%</span></div>
+        <input type="range" min="4" max="100" step="1" value="80" id="p_bl">
+        <div class="g3">
+          <div><label class="f">满电 mV</label><input class="f" id="p_full" inputmode="numeric"></div>
+          <div><label class="f">空电 mV</label><input class="f" id="p_empty" inputmode="numeric"></div>
+          <div><label class="f">低压 mV</label><input class="f" id="p_low" inputmode="numeric"></div>
+        </div>
+        <div class="row"><span class="label">低压报警</span>
+          <button class="ink" id="p_alarm" role="switch" aria-checked="true"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>
+        <label class="f">休眠时间</label>
+        <select class="f" id="p_sleep"><option value="0">1 分钟</option><option value="1">3 分钟</option><option value="2">5 分钟</option><option value="3">10 分钟</option><option value="4">不休眠</option></select>
+        <button class="btn primary wide" onclick="savePower()">保存电源设置</button>
+      </div>
+    </div>
+
+    <div class="page" id="p-radio">
+      <div class="card"><h2>2.4G（nRF24）</h2>
+        <div class="row"><span class="label">通道</span>
+          <div class="stepper"><button onclick="step('r_ch',-1)">−</button><output id="r_ch">76</output><button onclick="step('r_ch',1)">+</button></div></div>
+        <div class="row"><span class="label">PA 档</span>
+          <div class="stepper"><button onclick="step('r_pa',-1)">−</button><output id="r_pa">3</output><button onclick="step('r_pa',1)">+</button></div></div>
+        <div class="row"><span class="label">重传次数</span>
+          <div class="stepper"><button onclick="step('r_retry',-1)">−</button><output id="r_retry">10</output><button onclick="step('r_retry',1)">+</button></div></div>
+        <div class="row"><span class="label">重传间隔</span>
+          <div class="stepper"><button onclick="step('r_delay',-1)">−</button><output id="r_delay">1000</output><button onclick="step('r_delay',1)">+</button></div></div>
+        <div class="row"><span class="label">接收管道</span>
+          <div class="stepper"><button onclick="step('r_pipe',-1)">−</button><output id="r_pipe">1</output><button onclick="step('r_pipe',1)">+</button></div></div>
+      </div>
+      <div class="card"><h2>蓝牙</h2>
+        <div class="row"><span class="label">蓝牙开关</span>
+          <button class="ink" id="bt_on" role="switch" aria-checked="true"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>
+        <div class="g3">
+          <div><label class="f">名称后缀 0~255</label><input class="f" id="bt_name" inputmode="numeric"></div>
+          <div><label class="f">发射功率 dBm</label><input class="f" id="bt_power" inputmode="numeric"></div>
+          <div><label class="f">连接间隔档</label><input class="f" id="bt_interval" inputmode="numeric"></div>
+        </div>
+        <div class="row"><span class="label">自动连接上次设备</span>
+          <button class="ink" id="bt_auto" role="switch" aria-checked="true"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>
+        <button class="btn primary wide" onclick="saveRadio()">保存 2.4G/蓝牙</button>
+      </div>
+    </div>
+
+    <div class="page" id="p-bootmusic">
+      <div class="card"><h2>开机音乐</h2>
+        <div class="row"><span class="label">开机播放</span>
+          <button class="ink" id="bm_on" role="switch" aria-checked="false"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>
+        <label class="f">曲目序号（0 起，对应 SD assets/audio 曲谱顺序）</label>
+        <div class="stepper" style="margin:6px 0">
+          <button onclick="step('bm_idx',-1)">−</button><output id="bm_idx">0</output><button onclick="step('bm_idx',1)">+</button>
+        </div>
+        <button class="btn primary wide" onclick="saveBootMusic()">保存开机音乐</button>
+      </div>
+    </div>
+
+    <div class="page" id="p-system">
+      <div class="card"><h2>网页登录密码</h2>
+        <div class="muted">4 字节十六进制（8 位 hex，如 00010000）；改完需重新登录</div>
+        <label class="f">当前密码</label><input class="f" id="lp_cur" placeholder="00000000" autocomplete="off">
+        <label class="f">新密码</label><input class="f" id="lp_new" placeholder="00010000" autocomplete="off">
+        <button class="btn primary wide" onclick="saveLoginPass()">修改登录密码</button>
+      </div>
+      <div class="card"><h2>开机次数</h2>
+        <div class="row"><span class="label">当前开机次数</span><b id="boot_count">-</b></div>
+        <button class="btn wide" onclick="resetBootCount()">清除开机次数</button>
+      </div>
+      <div class="card"><h2>系统操作</h2>
+        <button class="btn primary wide" onclick="reboot()">重启遥控器</button>
+        <button class="btn wide" onclick="loadConfig();showToast('已重新读取配置')">重新读取配置</button>
+        <button class="btn wide" onclick="doLogout()">退出登录</button>
+      </div>
+      <div class="card"><h2>长按确认</h2>
+        <button class="hold" id="holdBtn"><span class="hold-fill" id="holdFill"></span><span class="hold-label">长按 1 秒重启遥控器</span></button>
+        <div class="muted" id="holdState" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+<div id="loginMask" style="display:none;position:fixed;inset:0;background:var(--page);z-index:200;align-items:center;justify-content:center">
+  <div class="card" style="width:min(92vw,360px)">
+    <h2 style="text-align:center">请输入密码</h2>
+    <input class="f" id="lpInp" type="password" style="margin:14px 0" autocomplete="off">
+    <button class="btn primary wide" onclick="doLogin()">登录</button>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+let cfg={},editIdx=-1,mqEditIdx=-1;
+function showToast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1600)}
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});return r.json()}
+async function get(u){const r=await fetch(u);const j=await r.json();if(r.status===401&&j&&j.need_login){showLogin();throw new Error('need login')}return j}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+/* ---- 登录 ---- */
+function showLogin(){const m=$('loginMask');if(m){m.style.display='flex'}}
+function hideLogin(){const m=$('loginMask');if(m){m.style.display='none'}}
+function loginPwdHex(){let s=$('lpInp').value.trim().replace(/\s+/g,'');if(!/^[0-9a-fA-F]{8}$/.test(s))return null;return s.toLowerCase()}
+async function doLogin(){const p=loginPwdHex();if(!p){showToast('请输入 4 位十六进制密码');return}
+  try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pass:p})});const j=await r.json();
+    if(j.ok){hideLogin();loadConfig();updStatus();showToast('登录成功')}else{showToast('密码错误')}}catch(e){showToast('登录失败')}}
+$('lpInp').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+/* ---- 导航 ---- */
+document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  $('p-'+b.dataset.p).classList.add('show');
+  if(b.dataset.p==='status')updStatus();
+});
+$('burger').onclick=()=>$('nav').classList.toggle('collapsed');
+$('themeBtn').onclick=()=>{const d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';$('themeBtn').textContent=d?'深色':'浅色'};
+/* ---- ink switch ---- */
+document.querySelectorAll('.ink').forEach(b=>b.onclick=()=>b.setAttribute('aria-checked',b.getAttribute('aria-checked')==='true'?'false':'true'));
+$('b_vol').oninput=()=>$('b_volv').textContent=$('b_vol').value;
+$('p_bl').oninput=()=>$('p_blv').textContent=$('p_bl').value;
+/* ---- stepper ---- */
+const st={r_ch:76,r_pa:3,r_retry:10,r_delay:1000,r_pipe:1,bm_idx:0};
+function step(k,d){st[k]=Math.max(0,Math.min(9999,st[k]+d));$(k).textContent=st[k]}
+/* ---- hold confirm ---- */
+(()=>{const b=$('holdBtn'),fill=$('holdFill'),stt=$('holdState');let t=null,start=0;
+  function tick(now){const p=Math.min(1,(now-start)/1000);fill.style.scale=p+' 1';
+    if(p>=1){cancelAnimationFrame(t);t=null;b.classList.remove('holding');b.classList.add('done');fill.style.scale='1 1';stt.textContent='已确认，重启中...';post('/api/reboot',{});return}
+    t=requestAnimationFrame(tick)}
+  b.addEventListener('pointerdown',e=>{e.preventDefault();start=performance.now();b.classList.add('holding');t=requestAnimationFrame(tick)});
+  const end=()=>{if(!t)return;cancelAnimationFrame(t);t=null;b.classList.remove('holding');fill.style.scale='0 1'};
+  b.addEventListener('pointerup',end);b.addEventListener('pointerleave',end);b.addEventListener('pointercancel',end);
+})();
+/* ---- 配置加载 ---- */
+async function loadConfig(){
+  try{cfg=await get('/api/config');render(cfg);setEditUI();setMqEditUI();fillMqForm({});loadPushmeCfg();loadLoginPass();showToast('已加载配置')}catch(e){showToast('读取配置失败')}
+}
+async function loadPushmeCfg(){try{const p=await get('/api/pushme/config');
+  $('pm_key').value=p.push_key||'';$('pm_srv').value=p.server||'https://push.i-i.me';
+  $('pm_title').value=p.title||'';$('pm_content').value=p.content||'';$('pm_type').value=p.type||'text'}catch(e){}}
+function render(c){
+  $('wifiList').innerHTML=(c.wifi||[]).map((w,i)=>
+    `<div class="item"><div class="txt"><b>${esc(w.ssid)}</b><div class="muted">密码: ${w.pass?esc(w.pass):'(无密码)'}</div></div>
+     <div class="ops"><button class="btn sm" onclick="editWifi(${i})">编辑</button><button class="btn del sm" onclick="delWifi(${i})">删除</button></div></div>`).join('')||'<div class="muted">暂无热点</div>';
+  $('mqttList').innerHTML=(c.mqtt||[]).map((b,i)=>
+    `<div class="item"><div class="txt"><b>${esc(b.name||'broker'+i)}</b><div class="muted">${esc(b.protocol||'tcp')} → ${esc(b.host)}:${b.port}</div></div>
+     <div class="ops"><button class="btn sm" onclick="editMqtt(${i})">编辑</button><button class="btn del sm" onclick="delMqtt(${i})">删除</button></div></div>`).join('')||'<div class="muted">暂无 MQTT broker</div>';
+  $('m_enabled').setAttribute('aria-checked',c.mail.enabled?'true':'false');
+  $('m_host').value=c.mail.host;$('m_port').value=c.mail.port;$('m_user').value=c.mail.user;
+  $('m_from').value=c.mail.from;$('m_to').value=c.mail.to;$('m_subject').value=c.mail.subject;
+  $('m_pass_hint').textContent=c.mail.has_pass?'（已设置）':'（未设置）';
+  $('b_vol').value=c.buzzer.volume;$('b_volv').textContent=c.buzzer.volume;
+  $('b_hz').value=c.buzzer.tone_hz;$('b_dq').value=c.buzzer.dq_hz;$('b_aq').value=c.buzzer.aq_hz;$('b_mode').value=c.buzzer.mode;
+  $('p_bl').value=c.backlight;$('p_blv').textContent=c.backlight;
+  $('p_full').value=c.power.full_mv;$('p_empty').value=c.power.empty_mv;$('p_low').value=c.power.low_mv;
+  $('p_alarm').setAttribute('aria-checked',c.power.low_alarm?'true':'false');
+  $('p_sleep').value=c.power.sleep_idx;
+  const r=c.rf24||{};st.r_ch=r.channel||0;st.r_pa=r.pa||0;st.r_retry=r.retry||0;st.r_delay=r.delay||1000;st.r_pipe=r.pipe||0;
+  $('r_ch').textContent=st.r_ch;$('r_pa').textContent=st.r_pa;$('r_retry').textContent=st.r_retry;$('r_delay').textContent=st.r_delay;$('r_pipe').textContent=st.r_pipe;
+  $('bt_name').value=c.bt.name_suffix;$('bt_power').value=c.bt.tx_power;$('bt_interval').value=c.bt.interval;
+  $('bt_auto').setAttribute('aria-checked',c.bt.auto_conn?'true':'false');
+  $('bt_on').setAttribute('aria-checked',c.bt_on?'true':'false');
+  $('wifi_on').setAttribute('aria-checked',c.wifi_on?'true':'false');
+  $('bm_on').setAttribute('aria-checked',c.boot_music_on?'true':'false');
+  st.bm_idx=c.boot_music_idx||0;$('bm_idx').textContent=st.bm_idx;
+  $('ap_ssid_w').textContent=c.ap_ssid||'-';$('ap_pass_w').value=c.ap_pass||'';$('ap_ip_w').value=c.ap_ip||'192.168.4.1';
+  $('boot_count').textContent=c.boot_count||'-';
+}
+/* ---- wifi ---- */
+function setEditUI(){const on=editIdx>=0;$('wifiSaveBtn').style.display=on?'block':'none';$('wifiCancelBtn').style.display=on?'block':'none';$('wifiAddBtn').style.display=on?'none':'block';$('wifiHint').textContent=on?'正在编辑第 '+(editIdx+1)+' 项':''}
+async function addWifi(){const s=$('wifi_ssid').value.trim();if(!s)return showToast('请输入 SSID');editIdx=-1;setEditUI();
+  cfg.wifi=cfg.wifi||[];cfg.wifi.push({ssid:s,pass:$('wifi_pass').value});
+  await post('/api/config',{wifi:cfg.wifi});$('wifi_ssid').value='';$('wifi_pass').value='';render(cfg);showToast('已添加热点')}
+function editWifi(i){const w=cfg.wifi[i];if(!w)return;editIdx=i;$('wifi_ssid').value=w.ssid;$('wifi_pass').value=w.pass||'';setEditUI();showToast('修改后点“保存修改”')}
+function cancelEdit(){editIdx=-1;$('wifi_ssid').value='';$('wifi_pass').value='';setEditUI()}
+async function delWifi(i){if(editIdx===i)cancelEdit();else if(editIdx>i)editIdx--;cfg.wifi.splice(i,1);await post('/api/config',{wifi:cfg.wifi});render(cfg);setEditUI();showToast('已删除')}
+async function saveWifiEdit(){if(editIdx<0)return;const s=$('wifi_ssid').value.trim();if(!s)return showToast('请输入 SSID');
+  cfg.wifi[editIdx]={ssid:s,pass:$('wifi_pass').value};editIdx=-1;$('wifi_ssid').value='';$('wifi_pass').value='';setEditUI();
+  await post('/api/config',{wifi:cfg.wifi});render(cfg);showToast('已保存修改')}
+async function loadLoginPass(){try{const p=await get('/api/pass');$('lp_cur').value=p.pass||''}catch(e){}}
+async function saveLoginPass(){
+  const cur=$('lp_cur').value.trim().replace(/\\s+/g,'');const nw=$('lp_new').value.trim().replace(/\\s+/g,'');
+  if(!/^[0-9a-fA-F]{8}$/.test(cur)){showToast('当前密码格式错（8 位 hex）');return}
+  if(!/^[0-9a-fA-F]{8}$/.test(nw)){showToast('新密码格式错（8 位 hex）');return}
+  try{const lr=await post('/api/login',{pass:cur});if(!lr.ok){showToast('当前密码不对');return}
+    const r=await post('/api/pass',{pass:nw.toLowerCase()});
+    if(r.ok){showToast('登录密码已修改');$('lp_new').value='';$('lp_cur').value=nw.toUpperCase()}else{showToast('保存失败')}
+  }catch(e){showToast('失败')}}
+async function saveWifiOn(){const b={wifi_on:$('wifi_on').getAttribute('aria-checked')==='true'?1:0};await post('/api/config',b);showToast('WiFi 开关已保存')}
+async function scanWifi(){const box=$('scanList');box.textContent='扫描中...';
+  try{const list=await post('/api/wifi/scan',{});box.innerHTML=list.map(x=>`<div class="item" onclick="$('wifi_ssid').value='${esc(x.ssid)}'"><div class="txt"><b>${esc(x.ssid)}</b></div><span class="muted">${x.rssi} dBm</span></div>`).join('')||'<div class="muted">没有找到热点</div>'}catch(e){box.textContent='扫描失败（AP 模式下扫描受限）'}}
+/* ---- mqtt ---- */
+function setMqEditUI(){const on=mqEditIdx>=0;$('mqSaveBtn').style.display=on?'block':'none';$('mqCancelBtn').style.display=on?'block':'none';$('mqAddBtn').style.display=on?'none':'block';$('mqttHint').textContent=on?'正在编辑第 '+(mqEditIdx+1)+' 项':''}
+function fillMqForm(b){b=b||{};$('mq_name').value=b.name||'';$('mq_proto').value=b.protocol||'tcp';
+  $('mq_host').value=b.host||'';$('mq_port').value=b.port||1883;$('mq_cid').value=b.client_id||'';
+  $('mq_user').value=b.username||'';$('mq_pass').value=b.password||'';$('mq_pub').value=b.topic_pub||'';$('mq_sub').value=b.topic_sub||'';
+  $('mq_qosp').value=b.qos_pub||0;$('mq_qoss').value=b.qos_sub||1;$('mq_keep').value=b.keepalive||120;
+  $('mq_clean').value=(b.clean_session===0)?0:1}
+function mqFromForm(){return {name:$('mq_name').value.trim(),protocol:$('mq_proto').value,host:$('mq_host').value.trim(),
+  port:+$('mq_port').value,client_id:$('mq_cid').value.trim(),username:$('mq_user').value,password:$('mq_pass').value,
+  topic_pub:$('mq_pub').value.trim(),topic_sub:$('mq_sub').value.trim(),qos_pub:+$('mq_qosp').value,qos_sub:+$('mq_qoss').value,
+  keepalive:+$('mq_keep').value,clean_session:+$('mq_clean').value}}
+async function addMqtt(){const b=mqFromForm();if(!b.host)return showToast('请输入 Broker 地址');if(!b.name)b.name='broker_'+(cfg.mqtt.length+1);
+  mqEditIdx=-1;setMqEditUI();cfg.mqtt=cfg.mqtt||[];cfg.mqtt.push(b);await post('/api/config',{mqtt:cfg.mqtt});fillMqForm({});render(cfg);showToast('已添加 Broker')}
+function editMqtt(i){const b=cfg.mqtt[i];if(!b)return;mqEditIdx=i;fillMqForm(b);setMqEditUI();showToast('修改后点“保存修改”')}
+function cancelMqEdit(){mqEditIdx=-1;fillMqForm({});setMqEditUI()}
+async function delMqtt(i){if(mqEditIdx===i)cancelMqEdit();else if(mqEditIdx>i)mqEditIdx--;cfg.mqtt.splice(i,1);await post('/api/config',{mqtt:cfg.mqtt});render(cfg);setMqEditUI();showToast('已删除')}
+async function saveMqEdit(){if(mqEditIdx<0)return;const b=mqFromForm();if(!b.host)return showToast('请输入 Broker 地址');
+  cfg.mqtt[mqEditIdx]=b;mqEditIdx=-1;fillMqForm({});setMqEditUI();await post('/api/config',{mqtt:cfg.mqtt});render(cfg);showToast('已保存修改')}
+/* ---- pushme ---- */
+async function savePushme(){const b={push_key:$('pm_key').value.trim(),server:$('pm_srv').value.trim(),title:$('pm_title').value,content:$('pm_content').value,type:$('pm_type').value};
+  try{await post('/api/pushme/config',b);showToast('PushMe 已保存')}catch(e){showToast('保存失败')}}
+async function pushmeTest(){$('pm_res').textContent='发送中...';
+  try{const r=await post('/api/pushme/test',{});$('pm_res').textContent=r.ok?'推送发送成功':'推送失败（检查 push_key/网络）'}catch(e){$('pm_res').textContent='发送失败'}}
+/* ---- mail ---- */
+async function saveMail(){const b={mail:{enabled:$('m_enabled').getAttribute('aria-checked')==='true'?1:0,
+  host:$('m_host').value,port:+$('m_port').value,user:$('m_user').value,from:$('m_from').value,to:$('m_to').value,subject:$('m_subject').value}};
+  if($('m_pass').value)b.mail.pass=$('m_pass').value;
+  try{await post('/api/config',b);$('m_pass').value='';$('m_pass_hint').textContent='（已设置）';showToast('邮件已保存')}catch(e){showToast('保存失败')}}
+/* ---- buzzer ---- */
+async function saveBuzzer(){const b={buzzer:{volume:+$('b_vol').value,tone_hz:+$('b_hz').value,dq_hz:+$('b_dq').value,aq_hz:+$('b_aq').value,mode:+$('b_mode').value}};
+  try{await post('/api/config',b);showToast('蜂鸣器已保存')}catch(e){showToast('保存失败')}}
+/* ---- power ---- */
+async function savePower(){const b={backlight:+$('p_bl').value,power:{full_mv:+$('p_full').value,empty_mv:+$('p_empty').value,low_mv:+$('p_low').value,
+  low_alarm:$('p_alarm').getAttribute('aria-checked')==='true'?1:0,sleep_idx:+$('p_sleep').value}};
+  try{await post('/api/config',b);showToast('电源设置已保存')}catch(e){showToast('保存失败')}}
+/* ---- radio / bt ---- */
+async function saveRadio(){const b={rf24:{channel:st.r_ch,pa:st.r_pa,retry:st.r_retry,delay:st.r_delay,pipe:st.r_pipe},
+  bt_on:$('bt_on').getAttribute('aria-checked')==='true'?1:0,
+  bt:{name_suffix:+$('bt_name').value,tx_power:+$('bt_power').value,interval:+$('bt_interval').value,auto_conn:$('bt_auto').getAttribute('aria-checked')==='true'?1:0}};
+  try{await post('/api/config',b);showToast('2.4G/蓝牙已保存')}catch(e){showToast('保存失败')}}
+async function saveBootMusic(){const b={boot_music_on:$('bm_on').getAttribute('aria-checked')==='true'?1:0,boot_music_idx:st.bm_idx};
+  try{await post('/api/config',b);showToast('开机音乐已保存')}catch(e){showToast('保存失败')}}
+/* ---- system ---- */
+async function saveApWifi(){const pw=$('ap_pass_w').value.trim();const ip=$('ap_ip_w').value.trim();
+  const b={};
+  if(pw.length>=8)b.ap_pass=pw;
+  if(ip){b.ap_ip=ip}
+  if(!pw&&!ip){showToast('没有修改');return}
+  try{await post('/api/config',b);showToast('热点设置已保存（重启生效）')}catch(e){showToast('保存失败')}}
+async function resetBootCount(){if(!confirm('清除开机次数？'))return;await post('/api/config',{reset_boot_count:1});loadConfig();showToast('开机次数已清零')}
+function reboot(){if(confirm('确定重启遥控器？')){post('/api/reboot',{}).then(()=>showToast('重启中...'))}}
+async function doLogout(){await post('/api/logout',{});showLogin();showToast('已退出登录')}
+/* ---- 状态 ---- */
+async function updStatus(){try{const s=await get('/api/status');
+  const wst=['关','空闲','连接中','已连','失败'][s.wifi_state]||'?';
+  $('statusBox').innerHTML=
+    `<div class="st"><span>固件版本</span><b>V${esc(s.fw)}</b></div>`+
+    `<div class="st"><span>开机次数</span><b>${s.boot_count}</b></div>`+
+    `<div class="st"><span>运行时长</span><b>${s.uptime_s} s</b></div>`+
+    `<div class="st"><span>WiFi 状态</span><b>${wst}</b></div>`+
+    `<div class="st"><span>联网方式</span><b>${esc(s.net_mode)} ${esc(s.ip)}</b></div>`+
+    `<div class="st"><span>MQTT 状态</span><b>${s.mqtt_state}</b></div>`+
+    `<div class="st"><span>AP 客户端</span><b>${s.ap_clients}</b></div>`+
+    `<div class="st"><span>空闲堆</span><b>${s.free_heap} B</b></div>`+
+    `<div class="st"><span>RTC 时间</span><b>${esc(s.rtc)}</b></div>`+
+    `<div class="st"><span>温度</span><b>${s.attValid?Number(s.temp_c).toFixed(1)+' ℃':'(无数据)'}</b></div>`+
+    `<div class="st"><span>姿态 俯仰/横滚/偏航</span><b>${s.attValid?Number(s.pitch).toFixed(1)+' / '+Number(s.roll).toFixed(1)+' / '+Number(s.yaw).toFixed(1)+' °':'(无数据)'}</b></div>`;
+}catch(e){$('statusBox').textContent='状态读取失败'}}
+loadConfig();updStatus();setInterval(updStatus,5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# 开机音乐库清单 —— 由本目录的 生成音频列表.py 自动生成，别手改
+# 每行：文件名 <Tab> 中文显示名。加歌后重新运行脚本、重启即可。
+# 文件名只能用英文数字下划线（卡是 FAT 英文代码页）。
+
+win_startup.txt	Windows开机
+supermariobros.txt	超级马里奥
+zeldatheme.txt	塞尔达传说
+zeldaslullaby.txt	塞尔达摇篮曲
+songofstorms.txt	塞尔达暴风雨
+tetris.txt	俄罗斯方块
+pacman.txt	吃豆人
+greenhill.txt	索尼克绿丘
+vampirekiller.txt	吸血鬼杀手
+bloodytears.txt	恶魔城血泪
+doom.txt	毁灭战士
+gameofthrones.txt	权力的游戏
+harrypotter.txt	哈利波特
+starwars.txt	星球大战
+imperialmarch.txt	帝国进行曲
+cantinaband.txt	星战小酒馆
+startrekintro.txt	星际迷航
+pinkpanther.txt	粉红豹
+thegodfather.txt	教父
+nevergonnagiveyouup.txt	瑞克摇
+takeonme.txt	Take On Me
+keyboardcat.txt	键盘猫
+miichannel.txt	Mii频道
+jigglypuffsong.txt	胖丁之歌
+professorlayton.txt	雷顿教授
+thelick.txt	The Lick
+nokia.txt	诺基亚铃声
+happybirthday.txt	生日快乐
+merrychristmas.txt	圣诞快乐
+silentnight.txt	平安夜
+brahmslullaby.txt	勃拉姆斯摇篮曲
+greensleeves.txt	绿袖子
+odetojoy.txt	欢乐颂
+cannonind.txt	卡农
+furelise.txt	致爱丽丝
+minuetg.txt	小步舞曲
+thebadinerie.txt	巴赫谐谑曲
+asabranca.txt	白翼鸟
+babyelephantwalk.txt	小象漫步
+princeigor.txt	波罗维茨舞曲
+pulodagaita.txt	加伊塔舞曲
+thelionsleepstonight.txt	狮子今夜安睡

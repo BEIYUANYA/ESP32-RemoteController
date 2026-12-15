@@ -1,0 +1,37 @@
+﻿GPIO,功能,说明
+0,BOOT,Strapping；接 CH340 RTS 自动下载 + BOOT 按键；禁止当普通输出
+1,右摇杆 Y,ADC1_CH0
+2,右摇杆 X,ADC1_CH1
+3,禁止,Strapping（ADC1_CH2 不使用）
+4,电池电压,ADC1_CH3；2×100kΩ 分压
+5,右旋钮,ADC1_CH4
+6,左摇杆 Y,ADC1_CH5
+7,左摇杆 X,ADC1_CH6
+8,左旋钮,ADC1_CH7
+9,I2C SDA,PCA9555 0x20 / SD3078 0x32 / AT24C02 0x50 / BMI160 0x68 或 0x69
+10,I2C SCL,同上
+11,SPI2 MOSI,TFT + nRF24
+12,SPI2 SCK,TFT + nRF24
+13,SPI2 MISO,TFT + nRF24
+14,nRF24 CSN,低有效
+15,nRF24 CE,高有效
+16,nRF24 IRQ,上拉；低有效
+17,空闲,原 W25Q64 CS；第二版已删除 W25Q64
+18,TFT CS,低有效
+19,USB D-,原生 USB；只做 MSC 虚拟 U 盘
+20,USB D+,原生 USB；只做 MSC 虚拟 U 盘
+21,TFT DC,高=数据；低=命令
+22~25,空闲,可扩展
+26~32,禁止,模组内置 Flash（DIO）
+33~37,禁止,8MB Octal PSRAM（SPIIO4~7 + DQS）
+38,SDMMC CMD,SD 卡命令
+39,BLK_TFT,TFT 背光 PWM（LEDC TIMER1 CH1；500Hz；蜂鸣器占 CH0）
+40,无源蜂鸣器,LEDC PWM（TIMER0 CH0；200~8000Hz）
+41,SDMMC DAT0,SD 卡数据
+42,SDMMC CLK,串 22Ω 电阻
+43,UART0 TX,CH340K（日志 + 自动下载）
+44,UART0 RX,CH340K（日志 + 自动下载）
+45,禁止,Strapping
+46,禁止,Strapping
+47,TFT RES,硬件复位；低有效
+48,WS2812B RGB,XL-5050RGBC-2812B；RMT 800kbps；本版无震动马达

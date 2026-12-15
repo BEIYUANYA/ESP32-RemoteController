@@ -1,0 +1,17 @@
+# 由 tools/歌曲转蜂鸣器.py 生成 —— 曲谱文件，放到卡的 /sdcard/assets/audio/
+# 格式：音名 时长(毫秒)，R 是休止符
+# The Lick（thelick）
+D4   250
+R    28
+E4   250
+R    28
+F4   250
+R    28
+G4   250
+R    28
+E4   500
+R    56
+C4   250
+R    28
+D4   2000
+R    222

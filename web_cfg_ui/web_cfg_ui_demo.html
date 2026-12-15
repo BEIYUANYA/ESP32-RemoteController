@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32 遥控器配置 · UI Moments 风格</title>
+<style>
+:root{
+  --page:#fafafa;--surface:#f2f2f3;--raised:#fff;--ink:#18181b;--muted:#6b6b72;
+  --rail:rgb(24 24 27 / .11);--line:rgb(24 24 27 / .09);--accent:#18181b;
+  --on-accent:#fafafa;--accent-soft:rgb(24 24 27 / .07);--danger-soft:rgb(24 24 27 / .1);
+  --shadow:0 1px 2px rgb(0 0 0 / .1),0 6px 18px rgb(0 0 0 / .07);
+  --spring:cubic-bezier(.3,1.45,.5,1);--ease:cubic-bezier(.16,1,.3,1);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  --page:#0b0b0c;--surface:#161618;--raised:#232326;--ink:#fafafa;--muted:#9a9aa1;
+  --rail:rgb(250 250 250 / .13);--line:rgb(250 250 250 / .09);--accent:#fafafa;
+  --on-accent:#0b0b0c;--accent-soft:rgb(250 250 250 / .09);--danger-soft:rgb(250 250 250 / .12);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 8px 24px rgb(0 0 0 / .35);
+}
+*{box-sizing:border-box}
+html{background:var(--page)}
+body{margin:0;background:var(--page);color:var(--ink);font:400 14px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+button,input,output{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.topbar h1{font-size:16px;margin:0;flex:1}
+.toggle-theme{border:1px solid var(--line);background:var(--raised);border-radius:999px;padding:4px 12px;font-size:12px}
+.main{max-width:520px;margin:0 auto;padding:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 12px;letter-spacing:.02em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.row .label{font-size:14px}
+.row .sub{font-size:12px;color:var(--muted)}
+/* ink switch */
+.ink{position:relative;width:84px;height:46px;padding:0;border:0;border-radius:23px;background:var(--rail);overflow:hidden;isolation:isolate;flex:0 0 auto}
+.ink-fill{position:absolute;inset:0;background:var(--accent);clip-path:circle(0 at 23px 50%);transition:clip-path .5s var(--ease)}
+.ink[aria-checked="true"] .ink-fill{clip-path:circle(80px at 61px 50%)}
+.ink-knob{position:absolute;top:5px;left:5px;width:36px;height:36px;border-radius:18px;background:var(--raised);box-shadow:var(--shadow);transition:translate .52s var(--spring)}
+.ink-knob::after{position:absolute;inset:12px;content:'';border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;background:var(--accent);transition:scale .42s var(--spring) .26s}
+.ink[aria-checked="true"] .ink-knob{translate:38px 0}
+.ink[aria-checked="true"] .ink-knob::after{scale:0;transition-delay:0s;transition-duration:.22s}
+/* detent dial */
+.dial{position:relative;width:120px;height:120px;flex:0 0 auto;touch-action:none;user-select:none}
+.dial-ticks{position:absolute;inset:6px;border-radius:50%;background:repeating-conic-gradient(from -135deg,var(--rail) 0 1.5deg,transparent 1.5deg 27deg);-webkit-mask:radial-gradient(circle,transparent 58%,#000 60%);mask:radial-gradient(circle,transparent 58%,#000 60%)}
+.dial-knob{position:absolute;inset:20px;border-radius:50%;background:var(--raised);box-shadow:var(--shadow);display:grid;place-items:center;cursor:grab;transition:rotate .18s var(--ease)}
+.dial-knob:active{cursor:grabbing}
+.dial-notch{width:6px;height:22px;border-radius:3px;background:var(--accent);margin-top:-20px}
+.dial-value{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none;padding-top:26px}
+/* hold confirm */
+.hold{position:relative;width:100%;height:48px;border:0;border-radius:12px;background:var(--danger-soft);overflow:hidden;isolation:isolate;display:grid;place-items:center}
+.hold-fill{position:absolute;inset:0;background:var(--accent);transform-origin:left;scale:0 1;transition:scale .2s linear}
+.hold-label{position:relative;z-index:1;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);transition:color .2s}
+.hold.holding .hold-label{color:var(--on-accent)}
+.hold.done .hold-label{color:var(--on-accent)}
+/* stepper */
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-size:16px}
+.stepper output{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;font-size:16px;font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:var(--rail);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--raised);box-shadow:var(--shadow);cursor:grab}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:none;border-radius:50%;background:var(--raised);box-shadow:var(--shadow);cursor:grab}
+/* tags */
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--raised);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px}
+.tag button{border:0;background:transparent;color:var(--muted);padding:0;font-size:14px;line-height:1}
+.btn{border:1px solid var(--line);background:var(--raised);border-radius:10px;padding:8px 14px;font-size:13px;margin-top:8px}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.muted{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>ESP32 遥控器配置</h1>
+  <button class="toggle-theme" id="themeBtn">深色</button>
+</div>
+<main class="main">
+
+  <div class="card">
+    <h2>设备状态</h2>
+    <div class="row"><span class="label">固件版本</span><span>V77</span></div>
+    <div class="row"><span class="label">WiFi 状态</span><span class="muted">同网 STA · 192.168.4.1</span></div>
+    <div class="row"><span class="label">RTC 时间</span><span class="muted">2026-12-15 19:20</span></div>
+  </div>
+
+  <div class="card">
+    <h2>开关 · Ink Switch</h2>
+    <div class="row">
+      <div><div class="label">蓝牙广播</div><div class="sub">开机自动广播</div></div>
+      <button class="ink" type="button" role="switch" aria-checked="true" aria-label="蓝牙广播"><span class="ink-fill"></span><span class="ink-knob"></span></button>
+    </div>
+    <div class="row">
+      <div><div class="label">蜂鸣器</div><div class="sub">按键/输入提示音</div></div>
+      <button class="ink" type="button" role="switch" aria-checked="true" aria-label="蜂鸣器"><span class="ink-fill"></span><span class="ink-knob"></span></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>刻度旋钮 · Detent Dial</h2>
+    <div class="row" style="justify-content:center">
+      <div class="dial" id="dial">
+        <div class="dial-ticks"></div>
+        <div class="dial-knob" id="dialKnob"><span class="dial-notch"></span></div>
+        <output class="dial-value" id="dialVal">4</output>
+      </div>
+    </div>
+    <div class="muted" style="text-align:center">拖动旋钮 → 数值 0~10</div>
+  </div>
+
+  <div class="card">
+    <h2>步进器 · Stepper</h2>
+    <div class="row">
+      <span class="label">2.4G 通道</span>
+      <div class="stepper">
+        <button onclick="step('ch',-1)">−</button>
+        <output id="val_ch">76</output>
+        <button onclick="step('ch',1)">+</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="label">背光 %</span>
+      <div class="stepper">
+        <button onclick="step('bl',-5)">−</button>
+        <output id="val_bl">80</output>
+        <button onclick="step('bl',5)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>滑块 · Tide Slider</h2>
+    <div class="row"><span class="label">蜂鸣器音量</span><span id="volOut">50%</span></div>
+    <input type="range" min="0" max="100" step="5" value="50" id="vol" oninput="$('volOut').textContent=this.value+'%'">
+  </div>
+
+  <div class="card">
+    <h2>长按确认 · Hold to Confirm</h2>
+    <button class="hold" id="holdBtn">
+      <span class="hold-fill" id="holdFill"></span>
+      <span class="hold-label">长按 1 秒保存配置</span>
+    </button>
+    <div class="muted" id="holdState" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <h2>标签输入 · Tags</h2>
+    <div class="tags" id="tags">
+      <span class="tag">remote/state <button onclick="removeTag(this)">×</button></span>
+      <span class="tag">remote/cmd <button onclick="removeTag(this)">×</button></span>
+    </div>
+    <div class="row">
+      <input type="text" id="tagInput" placeholder="输入主题回车" style="flex:1;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--raised);color:var(--ink)">
+    </div>
+  </div>
+
+</main>
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.ink').forEach(b=>b.onclick=()=>b.setAttribute('aria-checked',b.getAttribute('aria-checked')==='true'?'false':'true'));
+/* theme */
+$('themeBtn').onclick=()=>{
+  const d=document.documentElement.dataset.theme==='dark';
+  document.documentElement.dataset.theme=d?'light':'dark';
+  $('themeBtn').textContent=d?'深色':'浅色';
+};
+/* dial */
+(()=>{
+  const dial=$('dial'),knob=$('dialKnob'),val=$('dialVal');
+  let v=4;const MIN=0,MAX=10;
+  function draw(){kb();val.textContent=v}
+  function kb(){knob.style.rotate=(-135+v/MAX*270)+'deg'}
+  dial.addEventListener('pointerdown',e=>{
+    dial.setPointerCapture(e.pointerId);
+    const r=dial.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const move=ev=>{
+      let a=Math.atan2(ev.clientX-cx,-(ev.clientY-cy))*180/Math.PI;
+      a=Math.max(-135,Math.min(135,a));
+      v=Math.round((a+135)/270*MAX);
+      draw();kb();
+    };
+    move(e);
+    dial.addEventListener('pointermove',move);
+    dial.addEventListener('pointerup',()=>{dial.removeEventListener('pointermove',move)},{once:true});
+  });
+  draw();
+})();
+/* stepper */
+const st={ch:76,bl:80};
+function step(k,d){st[k]=Math.max(0,Math.min(100,st[k]+d));$('val_'+k).textContent=st[k]}
+/* hold confirm */
+(()=>{
+  const b=$('holdBtn'),fill=$('holdFill'),stt=$('holdState');
+  let t=null,start=0;
+  function begin(e){
+    e.preventDefault();start=performance.now();
+    b.classList.add('holding');stt.textContent='按住不放...';
+    t=requestAnimationFrame(tick);
+  }
+  function tick(now){
+    const p=Math.min(1,(now-start)/1000);
+    fill.style.scale=p+' 1';
+    if(p>=1){ finish(); return; }
+    t=requestAnimationFrame(tick);
+  }
+  function finish(){
+    cancelAnimationFrame(t);b.classList.remove('holding');
+    b.classList.add('done');fill.style.scale='1 1';stt.textContent='已保存 ✓';
+    setTimeout(()=>{b.classList.remove('done');fill.style.scale='0 1';stt.textContent=''},1200);
+  }
+  function end(){
+    if(!t)return;cancelAnimationFrame(t);t=null;
+    b.classList.remove('holding');fill.style.scale='0 1';stt.textContent='';
+  }
+  b.addEventListener('pointerdown',begin);
+  b.addEventListener('pointerup',end);
+  b.addEventListener('pointerleave',end);
+})();
+/* tags */
+$('tagInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.value.trim()){
+    const t=document.createElement('span');t.className='tag';
+    t.innerHTML=`${e.target.value.trim()} <button onclick="removeTag(this)">×</button>`;
+    $('tags').appendChild(t);e.target.value='';
+  }
+});
+function removeTag(btn){btn.parentElement.remove()}
+</script>
+</body>
+</html>
