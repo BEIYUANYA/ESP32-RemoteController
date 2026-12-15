@@ -12,7 +12,7 @@
 
 ## 快速开始
 
-**第一次使用，请先双击运行 `首次配置向导.exe`**（免安装 Python，推荐）。想跑源码的话也可以用 `首次配置向导.bat` / `python 首次配置向导.py`（需要 Python 3）。
+**第一次使用，请先双击运行 `首次配置向导.exe`**（免安装 Python）。也可以直接运行 `python 首次配置向导.py`（需 Python 3）。
 
 它会依次用中文询问 WiFi 热点、邮件 SMTP、MQTT、PushMe 推送等信息，自动写入 `will_SD/config` 下对应的配置文件，避免漏填导致对应功能不可用。配置完成后，把 `will_SD` 里的内容拷贝到 SD 卡根目录即可。
 
@@ -81,7 +81,7 @@ ESP_yaokongqi/
 │   ├── 压力测试/            全功能压测（run.py / note.py）
 │   ├── 生成字库.py / 生成曲谱库.py / 歌曲转蜂鸣器.py / 生成图标.py
 ├── UART控制协议.md          串口控制协议完整说明
-├── 首次配置向导.py / .bat   首次运行配置向导（WiFi/邮件/MQTT/PushMe）
+├── 首次配置向导.exe / .py  首次运行配置向导（WiFi/邮件/MQTT/PushMe）
 └── sdkconfig  CMakeLists.txt  partitions.csv
 ```
 
