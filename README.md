@@ -14,6 +14,8 @@
 
 **第一次使用，请先双击运行 `首次配置向导.exe`**（免安装 Python）。也可以直接运行 `python 首次配置向导.py`（需 Python 3）。
 
+- exe 下载（GitHub Release 附件）：<https://github.com/BEIYUANYA/ESP32-RemoteController/releases/download/v1.1.0/ESP32-Setup-Wizard.exe>
+
 它会依次用中文询问 WiFi 热点、邮件 SMTP、MQTT、PushMe 推送等信息，自动写入 `will_SD/config` 下对应的配置文件，避免漏填导致对应功能不可用。配置完成后，把 `will_SD` 里的内容拷贝到 SD 卡根目录即可。
 
 ---
