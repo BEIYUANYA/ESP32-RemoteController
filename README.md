@@ -62,7 +62,6 @@ ESP_yaokongqi/
 │   ├── 串口遥控器控制.py     串口 + 蓝牙控制工具
 │   ├── 压力测试/            全功能压测（run.py / note.py）
 │   ├── 生成字库.py / 生成曲谱库.py / 歌曲转蜂鸣器.py / 生成图标.py
-├── 上位机/esp_rc_panel.py   PC 端图形上位机
 ├── UART控制协议.md          串口控制协议完整说明
 ├── history.md               开发历史
 └── sdkconfig  CMakeLists.txt  partitions.csv
@@ -702,4 +701,3 @@ python_tools\压力测试\run.py --soak 600   # 连续压测
 | `python_tools/生成字库.py` | TTF → `.fnt` |
 | `python_tools/生成曲谱库.py` / 歌曲转蜂鸣器.py | MIDI/RTTTL → 蜂鸣器曲谱 |
 | `G:/assets/icons/生成图标.py`（原 will_SD） | 图标 .png → .img |
-| `上位机/esp_rc_panel.py` | PC 图形上位机 |
