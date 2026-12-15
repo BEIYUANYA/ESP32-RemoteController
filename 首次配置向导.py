@@ -16,7 +16,11 @@ import sys
 import getpass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+# 打包成 exe 后 __file__ 指向临时解包目录，改用 exe 所在目录
+if getattr(sys, 'frozen', False):
+    ROOT = Path(sys.executable).resolve().parent
+else:
+    ROOT = Path(__file__).resolve().parent
 CFG_DIR = ROOT / 'will_SD' / 'config'
 if not CFG_DIR.is_dir():
     CFG_DIR = ROOT / 'config'
