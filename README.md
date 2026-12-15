@@ -1,5 +1,23 @@
 # ESP32-S3 遥控器
 
+## 致谢 / 开源来源
+
+本遥控器的硬件架构与固件思路，改编自 B 站 UP 主 **黑人遥控器** 的开源作品。感谢 UP 主把设计思路、硬件方案和源码完整公开，这个项目才有了起点。
+
+- 原视频与开源地址：<https://www.bilibili.com/video/BV1BP411p7FC>
+
+如果本项目对你有帮助，建议先去给原作者点个关注、投个币。
+
+---
+
+## 快速开始
+
+**第一次使用，请先双击运行 `首次配置向导.bat`**（需要电脑装有 Python 3）。
+
+它会依次用中文询问 WiFi 热点、邮件 SMTP、MQTT、PushMe 推送等信息，自动写入 `will_SD/config` 下对应的配置文件，避免漏填导致对应功能不可用。配置完成后，把 `will_SD` 里的内容拷贝到 SD 卡根目录即可。
+
+---
+
 基于 ESP32-S3-N16R8（16MB Flash + 8MB Octal PSRAM）的手持遥控器固件。
 170×320 SPI TFT 竖屏 + 手绘图形界面；支持 2.4G (nRF24) 遥控、BLE 遥控、
 MQTT、SD 卡浏览、姿态角、邮件通知、串口/蓝牙上位机控制协议。
@@ -30,7 +48,7 @@ MQTT、SD 卡浏览、姿态角、邮件通知、串口/蓝牙上位机控制协
 | 灯 | WS2812B RGB（GPIO48） |
 | SD 卡 | SDMMC 1-bit：CMD=38, CLK=42, DAT0=41（FAT32） |
 
-完整引脚分配见 `ESP32-S3第二版引脚分配总表_修正.csv`。
+完整引脚分配见 `ESP32-S3引脚分配总表.csv`。
 
 ---
 
@@ -63,7 +81,7 @@ ESP_yaokongqi/
 │   ├── 压力测试/            全功能压测（run.py / note.py）
 │   ├── 生成字库.py / 生成曲谱库.py / 歌曲转蜂鸣器.py / 生成图标.py
 ├── UART控制协议.md          串口控制协议完整说明
-├── history.md               开发历史
+├── 首次配置向导.py / .bat   首次运行配置向导（WiFi/邮件/MQTT/PushMe）
 └── sdkconfig  CMakeLists.txt  partitions.csv
 ```
 
