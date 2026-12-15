@@ -8,8 +8,8 @@
   mqtt/pushme.cfg     PushMe 推送
 
 用法：
-  python setup_config.py
-  或直接双击 setup_config.bat
+  python 首次配置向导.py
+  或直接双击 首次配置向导.bat
 """
 
 import sys
