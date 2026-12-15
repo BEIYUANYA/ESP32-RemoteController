@@ -8,5 +8,6 @@ __pycache__/
 managed_components/
 .vscode/
 *.log
+*.bak
 .DS_Store
 Thumbs.db
