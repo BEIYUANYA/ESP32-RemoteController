@@ -9,5 +9,6 @@ managed_components/
 .vscode/
 *.log
 *.bak
+github.ps1
 .DS_Store
 Thumbs.db
